@@ -28,6 +28,9 @@ Observed while testing this skill on Xcode 27.1 beta with iOS 27 simulators.
   `xcrun simctl spawn <udid> log show --last 5m --predicate 'process == "<App>"'`.
 - **No agent answers** (`apvt` exit 3): the app was launched without `launch-env`'s variables, is in
   the background, or is still starting (`--wait 10`). `apvt status` says which.
+- **A macOS app also has the agent** (apvt 0.3.0+): apvt picks an app on its own only when
+  exactly one agent answers. Add `--app <bundle-id>` (or `--platform ios-simulator`) to each
+  apvt command, or quit the Mac app.
 
 ## Interaction
 

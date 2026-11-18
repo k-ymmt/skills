@@ -1,31 +1,34 @@
 # apvt command reference
 
-Condensed from `apvt --help`, `apvt <command> --help`, and the README of https://github.com/k-ymmt/apvt (apvt 0.2.0). When a detail matters, `apvt <command> --help` is authoritative for the installed version.
+Condensed from `apvt --help`, `apvt <command> --help`, and the README of https://github.com/k-ymmt/apvt (apvt 0.3.0). When a detail matters, `apvt <command> --help` is authoritative for the installed version.
 
 ## Commands
 
 | command | does |
 |---|---|
-| `apvt setup [--device D] [--rebuild]` | Builds the agent for the simulator (cached under `~/Library/Caches/apvt/`) and sets `DYLD_INSERT_LIBRARIES` in the simulator's launchd, so every app launched afterwards by `simctl` or the home screen loads it. Apps already running must be relaunched. Lasts until the simulator shuts down. |
-| `apvt teardown [--device D]` | Undoes `setup`; apps launched from then on run without the agent. |
-| `apvt status [--device D]` | Booted simulators, whether each is set up, apps running with the agent, and apps running without it (with the exact relaunch command). |
-| `apvt inspect` | Layout issues on the current screen, one per line, with `@N` node numbers and the fix per rule. Exit 1 on an error. |
+| `apvt launch <app> [-- <app arguments>] [--device D] [--wait S] [--identity I] [--rebuild]` | Starts (or restarts: a running instance is terminated first) an app with the agent and waits until the agent answers (`--wait`, default 15 s). `<app>` is a built macOS `.app`, a built simulator `.app`, or the bundle id of an app installed on the booted simulator. Simulator: runs `setup` when needed, installs a given `.app`, launches with simctl. macOS: loads the agent through `DYLD_INSERT_LIBRARIES`, signs the agent with the app's team certificate when the Hardened Runtime requires it (`--identity` picks another), issues a sandbox extension for a sandboxed app, and refuses an app that can never load the agent (a release build), naming the build setting to change. Needs 0.3.0. |
+| `apvt setup [--device D] [--rebuild]` | Simulator only. Builds the agent for the simulator (cached under `~/Library/Caches/apvt/`) and sets `DYLD_INSERT_LIBRARIES` in the simulator's launchd, so every app launched afterwards by `simctl` or the home screen loads it. Apps already running must be relaunched. Lasts until the simulator shuts down. |
+| `apvt teardown [--device D]` | Simulator only. Undoes `setup`; apps launched from then on run without the agent. |
+| `apvt status [--device D]` | Booted simulators, whether each is set up, simulator apps running with the agent and without it (with the exact relaunch command), and macOS apps that have the agent (with `loaded by launch` or `loaded by env`, and `sandboxed: pipes`). |
+| `apvt inspect` | Layout issues on the current screen (macOS: in one window), one per line, with `@N` node numbers and the fix per rule. Exit 1 on an error. |
 | `apvt tree` | The view tree with frames: `@N Type #identifier "text" (x,y wxh) [SwiftUI modifiers] {traits} !issues`. Same-frame chains print as `A > B`. |
 | `apvt query <selector>` | Every node the selector matches: frame, ancestors, children, text metrics, issues. Exit 1 when nothing matches. |
 | `apvt assert <selector> [checks]` | Checks every matching node; exit 1 when any check fails. With no checks, asserts existence. |
-| `apvt screenshot <file.png>` | PNG with issues outlined and labelled `@N` (red: error, orange: warning, dashed: the other nodes an issue involves). |
-| `apvt rules` | What `inspect` checks and how to fix each. |
-| `apvt type <text> [--replace] [--submit]` | Inserts text into the text input that has keyboard focus, through `UIKeyInput` as the keyboard does (SwiftUI bindings and delegates see it). `--replace` clears the field first, `--submit` presses Return. Prints the field and its value. Tap the field first. Takes `--device`, `--app`, `--wait`, `--json`. |
-| `apvt launch-env [--device D] [--xcode] [--shell] [--compact]` | Prints, as JSON (one line with `--compact`; `KEY=value` lines with `--shell`), the environment that makes an app launched by Xcode load the agent: pass it as `environmentVariables` of Xcode MCP's `DeviceInteractionInstallAndRun` (`--xcode` adds `"$(inherited)": ""`), or put it in the scheme's Run environment. Builds the agent if needed; leaves launchd alone. |
+| `apvt screenshot <file.png>` | PNG of the screen (macOS: the inspected window) with issues outlined and labelled `@N` (red: error, orange: warning, dashed: the other nodes an issue involves). |
+| `apvt rules [--platform ios-simulator\|macos]` | What `inspect` checks and how to fix each, worded for that platform (default `ios-simulator`). |
+| `apvt type <text> [--replace] [--submit]` | Inserts text into the text input that has keyboard focus, through `UIKeyInput` (macOS: `NSTextInputClient`) as the keyboard does (SwiftUI bindings and delegates see it). `--replace` clears the field first, `--submit` presses Return. Prints the field and its value. Tap or click the field first. Takes `--device`, `--app`, `--window`, `--platform`, `--wait`, `--json`. |
+| `apvt launch-env [<App.app>] [--device D] [--identity I] [--xcode] [--shell] [--compact]` | Prints, as JSON (one line with `--compact`; quoted `KEY=value` lines with `--shell`), the environment that makes an app launched by Xcode load the agent. Without an argument, for simulator apps: pass it as `environmentVariables` of Xcode MCP's `DeviceInteractionInstallAndRun` (`--xcode` adds `"$(inherited)": ""`), or put it in the scheme's Run environment; builds the agent if needed and leaves launchd alone. With a macOS `.app` (0.3.0): the variables for that app, for the scheme's Run > Environment Variables (Xcode MCP's `RunProject` takes no environment); for a sandboxed app they include a sandbox extension token valid until the Mac restarts. |
 | `apvt debug swiftui-raw <file.json>` / `apvt debug methods <Class>` | Diagnostics for apvt itself; not needed for layout work. |
 
-## Options shared by inspect, tree, query, assert, screenshot
+## Options shared by inspect, tree, query, assert, screenshot, type
 
 | option | meaning |
 |---|---|
 | `--device <name\|udid>` | Simulator. Default: the only booted one. |
-| `--app <bundle-id\|process>` | App. Default: the only running app whose agent answers (only the foreground app does). |
-| `--wait <seconds>` | Wait for the app's agent to appear, for example right after `simctl launch`. Use `--wait 10` after a launch. |
+| `--app <bundle-id\|process\|pid>` | App. Default: the only running app whose agent answers, in a simulator or on the Mac (in a simulator only the foreground app does). |
+| `--window <number\|title>` | macOS: the window to look at, by number (1 is the frontmost) or title (exact, else containing). Default: the key window; the header of every report lists the others. |
+| `--platform ios-simulator\|macos` | Which side to ask. Default: wherever the one answering app is. Needed, like `--app`, when a simulator app and a macOS app both have the agent. |
+| `--wait <seconds>` | Wait for the app's agent to appear, for example right after `simctl launch`. Use `--wait 10` after a launch not made by `apvt launch`. |
 | `--snapshot <file.json>` | Read a snapshot saved with `--save` instead of asking the app. Not for `screenshot`. |
 | `--json` | Print JSON instead of text. |
 
@@ -49,12 +52,12 @@ Join terms with commas; all must match: `type:Text,text:Inbox`. Quote the whole 
 
 ## Assertion checks
 
-Every check runs on every node the selector matches. A `<ref>` is a selector that matches exactly one node, or `screen` / `safe-area`. A `<size>` is a number or an operator and number: `150`, `">=44"`, `"<=100"`. Equality checks allow `--tolerance <pt>` of slack (default 0.5).
+Every check runs on every node the selector matches. A `<ref>` is a selector that matches exactly one node, or `screen` / `safe-area` (macOS: `window`). A `<size>` is a number or an operator and number: `150`, `">=44"`, `"<=100"`. Equality checks allow `--tolerance <pt>` of slack (default 0.5).
 
 | flag | passes when |
 |---|---|
 | `--count <n>` | exactly n nodes match |
-| `--visible` | on screen, not hidden, not clipped, not zero-sized |
+| `--visible` | on screen (macOS: inside the window), not hidden, not clipped, not zero-sized |
 | `--inside <ref>` | the frame lies within the reference |
 | `--not-truncated` | no `truncated`, `squeezed` or `clipped` issue on the node |
 | `--no-overlap` | no `overlap` issue involving the node |
@@ -72,15 +75,15 @@ Output is one `PASS` / `FAIL` line per check with the measured values, then a su
 
 | rule | finds | fix (summary of `apvt rules`) |
 |---|---|---|
-| `offscreen` | content cut off by, or beyond, the screen edge (not inside a scroll view) | Find the container that grew wider than the screen or the fixed size/offset that moved it. SwiftUI: remove `.fixedSize()` / fixed `.frame(width:)` on long content, let Text wrap, or use `ViewThatFits` / a ScrollView. UIKit: pin leading and trailing instead of a fixed width. |
-| `wider-than-screen` | a container wider than the screen, naming the fixed-size children that pushed it | SwiftUI: drop `.fixedSize()`, replace `.frame(width: N)` with `.frame(maxWidth: .infinity)`, add `.lineLimit` / `.minimumScaleFactor`, or wrap in `ScrollView(.horizontal)`. UIKit: replace width constants with leading/trailing constraints or lower their priority. |
-| `clipped` | content hidden by an ancestor that clips (`clipsToBounds`, `.clipped()`) | Grow the clipping container or drop its fixed height, or remove the clipping. UIKit: constrain the container's height to its content. |
-| `truncated` | text that needs more room than its frame, measured with its font | SwiftUI: remove fixed `.frame(width:/height:)` or `.lineLimit(1)`, or let it wrap with `.fixedSize(horizontal: false, vertical: true)`. UIKit: `numberOfLines = 0` and pin leading/trailing. If one line is intended, shorten the text or add `minimumScaleFactor`. |
-| `squeezed` | text narrower than its longest word, or a control collapsed to zero | A sibling took the space. SwiftUI: `.layoutPriority(1)` or `.fixedSize()` on the squeezed view, and let the long sibling truncate or wrap. UIKit: raise `contentCompressionResistancePriority`. |
-| `overlap` | texts or controls drawn on top of each other (an error when a text crosses a control's edge, a warning when it sits wholly inside one) | SwiftUI: an `.offset()` or `ZStack` moved one onto another; use `.overlay(alignment:)`, padding or alignment instead. UIKit: constrain one below/beside the other instead of to the same anchors. |
-| `unsafe-area` | text or a control under the status bar, Dynamic Island or home indicator | SwiftUI: apply `.ignoresSafeArea()` only to the background, not the content. UIKit: constrain to `view.safeAreaLayoutGuide`. |
-| `small-target` | a control smaller than 24x24pt (WCAG 2.5.8) | Make the tappable area at least 44x44pt (HIG): SwiftUI `.frame(minWidth: 44, minHeight: 44)` plus `.contentShape(Rectangle())`; UIKit larger bounds or `point(inside:with:)`. |
-| `ambiguous-layout` | a UIKit view whose Auto Layout frame is ambiguous | Add the missing constraints so x, y, width and height are each determined. |
+| `offscreen` | content cut off by, or beyond, the screen edge (macOS: the window's), not inside a scroll view | Find the container that grew wider than the screen or window or the fixed size/offset that moved it. SwiftUI: remove `.fixedSize()` / fixed `.frame(width:)` on long content, let Text wrap, or use `ViewThatFits` / a ScrollView; on macOS also give the window a minimum size its content fits (`.frame(minWidth:minHeight:)` on the root view with `.windowResizability(.contentSize)`). UIKit / AppKit: pin leading and trailing instead of a fixed width; AppKit: set the window's `contentMinSize`. |
+| `wider-than-screen` | a container wider than the screen (macOS: the window), naming the fixed-size children that pushed it | SwiftUI: drop `.fixedSize()`, replace `.frame(width: N)` with `.frame(maxWidth: .infinity)`, add `.lineLimit` / `.minimumScaleFactor`, wrap in `ScrollView(.horizontal)`, or (macOS) raise the window's minimum width. UIKit / AppKit: replace width constants with leading/trailing constraints or lower their priority. |
+| `clipped` | content hidden by an ancestor that clips (`clipsToBounds`, `.clipped()`) | Grow the clipping container or drop its fixed height, or remove the clipping. UIKit / AppKit: constrain the container's height to its content. |
+| `truncated` | text that needs more room than its frame, measured with its font | SwiftUI: remove fixed `.frame(width:/height:)` or `.lineLimit(1)`, or let it wrap with `.fixedSize(horizontal: false, vertical: true)`. UIKit: `numberOfLines = 0` and pin leading/trailing. AppKit: `NSTextField(wrappingLabelWithString:)` with leading/trailing constraints; for a button drop the width constant. If one line is intended, shorten the text or add `minimumScaleFactor`. |
+| `squeezed` | text narrower than its longest word, or a control collapsed to zero | A sibling took the space. SwiftUI: `.layoutPriority(1)` or `.fixedSize()` on the squeezed view, and let the long sibling truncate or wrap. UIKit / AppKit: raise the content compression resistance priority. |
+| `overlap` | texts or controls drawn on top of each other (an error when a text crosses a control's edge, a warning when it sits wholly inside one) | SwiftUI: an `.offset()` or `ZStack` moved one onto another; use `.overlay(alignment:)`, padding or alignment instead. UIKit / AppKit: constrain one below/beside the other instead of to the same anchors. |
+| `unsafe-area` | text or a control under the status bar, Dynamic Island or home indicator (off on macOS) | SwiftUI: apply `.ignoresSafeArea()` only to the background, not the content. UIKit: constrain to `view.safeAreaLayoutGuide`. |
+| `small-target` | a control smaller than 24x24pt (WCAG 2.5.8); off on macOS unless `--rule small-target` | Make the tappable area at least 44x44pt (HIG): SwiftUI `.frame(minWidth: 44, minHeight: 44)` plus `.contentShape(Rectangle())`; UIKit larger bounds or `point(inside:with:)`. |
+| `ambiguous-layout` | a UIKit or AppKit view whose Auto Layout frame is ambiguous | Add the missing constraints so x, y, width and height are each determined. |
 | `broken-constraint` | `Unable to simultaneously satisfy constraints`, with the conflicting set | Remove one of the listed constraints or lower one's priority below 1000. |
 
 Not checked: contrast and color. Conflicts inside UIKit's own views (alerts, the keyboard) are left out.
@@ -92,14 +95,17 @@ Not checked: contrast and color. Conflicts inside UIKit's own views (alerts, the
 | 0 | ok |
 | 1 | a check failed: `assert` failed, `inspect` found an error (or a warning with `--fail-on warning`), `query` matched nothing |
 | 2 | usage error (bad selector, size, rule name) |
-| 3 | environment or app: no booted simulator, not set up, no app with the agent |
+| 3 | environment or app: no booted simulator, not set up, no app with the agent, nothing focused for `type`, an app that cannot load the agent |
 
 Errors print `error:` / `why:` / `fix:` lines with the command that fixes the situation; run that command rather than retrying.
 
 ## Why Xcode's Run needs launch-env
 
+Simulator: 
 `apvt setup` sets `DYLD_INSERT_LIBRARIES` in the simulator's launchd. Xcode's Run passes its own `DYLD_INSERT_LIBRARIES` (the Main Thread Checker), which replaces launchd's value, and Xcode re-imports any debugger breakpoint without its commands, so loading the agent through the debugger was dropped. Either pass `apvt launch-env`'s variables to Xcode's launch (they put the agent itself into `DYLD_INSERT_LIBRARIES` for that launch), or stop and relaunch with `xcrun simctl launch <udid> <bundle-id>`; the installed build then starts with the agent. SwiftUI frames are only available when the agent is in before the first view graph is built, which is why relaunching, not attaching, is required.
+
+macOS: there is no launchd setup; the agent goes into each launch. `apvt launch` passes it to `open -n --env`. Xcode's Run starts the executable with the scheme's environment, so the variables of `apvt launch-env App.app` must be in the scheme. Whether dyld and library validation accept the agent depends on the app's signature: an ad-hoc Debug build ("Sign to Run Locally") loads it as is; a Debug build signed by a development certificate needs the agent signed by the same team, which apvt does from the keychain; Hardened Runtime without `get-task-allow` (a release build) never loads it.
 
 ## Sample app
 
-`Examples/APVTSample` in the apvt repository has screens with planted defects (`profile`, `pricing`, `badge`, `header`, `form`, `uikit`) and clean ones (`settings`, `feed`); open one with `xcrun simctl launch booted dev.apvt.sample -screen pricing`. It is a quick way to confirm the setup works before inspecting the user's app.
+`Examples/APVTSample` in the apvt repository has screens with planted defects (`profile`, `pricing`, `badge`, `header`, `form`, `uikit`) and clean ones (`settings`, `feed`); open one with `xcrun simctl launch booted dev.apvt.sample -screen pricing`. `Examples/APVTMacSample` is the macOS counterpart (a sandboxed app with fixed 420x520pt windows; screens `profile`, `pricing`, `badge`, `header`, `form`, `appkit` with defects, `settings`, `feed` clean): build it, then `apvt launch path/to/APVTMacSample.app -- -screen pricing`. `-inspector YES` adds a second window and `-sheet YES` a sheet, for practicing `--window`. Either is a quick way to confirm the setup works before inspecting the user's app.

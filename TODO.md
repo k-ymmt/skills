@@ -47,6 +47,11 @@ release as main with `type` and `launch-env`), Claude Code 2.1.288.
 
 ## apvt
 
+- [ ] The macOS path of the `apvt` skill (apvt 0.3.0, apple-platform-build 0.6.0) was checked only
+  with apvt's own `Examples/APVTMacSample` (sandboxed, ad-hoc Debug build). Untested: an app
+  signed by a development team (agent re-signed from the keychain), the scheme route with
+  `apvt launch-env App.app`, and a simulator app and a Mac app answering at the same time.
+
 - [x] `apvt launch-env --compact` (one-line JSON) for calls made through a shell wrapper; shipped
   in apvt 0.2.0 and used by the skill.
 
