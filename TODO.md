@@ -57,6 +57,10 @@ release as main with `type` and `launch-env`), Claude Code 2.1.288.
   from apvt 0.8.1's help, README and docs/perf.md, and validated with `scripts/validate.sh` only;
   no subagent has followed them end to end yet (e.g. the sample's perf screen and a flow file).
 
+- [ ] The `apvt key` and `tap --modifiers/--double/--right` text (apple-platform-build 0.8.0) is
+  written for apvt 0.9.0, which is on apvt's branch `claude/project-thread-euwg9y` and not
+  released or in the Homebrew tap yet. Release apvt 0.9.0 before publishing this plugin version.
+
 - [x] `apvt launch-env --compact` (one-line JSON) for calls made through a shell wrapper; shipped
   in apvt 0.2.0 and used by the skill.
 
