@@ -1,16 +1,24 @@
 # apvt command reference
 
-Condensed from `apvt --help`, `apvt <command> --help`, and the README of https://github.com/k-ymmt/apvt (apvt 0.3.0). When a detail matters, `apvt <command> --help` is authoritative for the installed version.
+Condensed from `apvt --help`, `apvt <command> --help`, and the README of https://github.com/k-ymmt/apvt (apvt 0.8.1). When a detail matters, `apvt <command> --help` is authoritative for the installed version.
 
 ## Commands
 
 | command | does |
 |---|---|
+| `apvt run [--scheme S] [--platform P] [--device D] [--no-launch] [--warnings] [-- <app arguments>]` | Finds the `.xcworkspace` / `.xcodeproj` in the current folder, its app scheme and the destination (the booted simulator or this Mac), builds with `xcodebuild` in Xcode's DerivedData (Debug), then `apvt launch`es the built app. A failed build prints only its `file:line: error:` lines. `--project` / `--workspace` / `--configuration` when needed. Needs 0.6.0. |
 | `apvt launch <app> [-- <app arguments>] [--device D] [--wait S] [--identity I] [--rebuild]` | Starts (or restarts: a running instance is terminated first) an app with the agent and waits until the agent answers (`--wait`, default 15 s). `<app>` is a built macOS `.app`, a built simulator `.app`, or the bundle id of an app installed on the booted simulator. Simulator: runs `setup` when needed, installs a given `.app`, launches with simctl. macOS: loads the agent through `DYLD_INSERT_LIBRARIES`, signs the agent with the app's team certificate when the Hardened Runtime requires it (`--identity` picks another), issues a sandbox extension for a sandboxed app, and refuses an app that can never load the agent (a release build), naming the build setting to change. Needs 0.3.0. |
 | `apvt setup [--device D] [--rebuild]` | Simulator only. Builds the agent for the simulator (cached under `~/Library/Caches/apvt/`) and sets `DYLD_INSERT_LIBRARIES` in the simulator's launchd, so every app launched afterwards by `simctl` or the home screen loads it. Apps already running must be relaunched. Lasts until the simulator shuts down. |
 | `apvt teardown [--device D]` | Simulator only. Undoes `setup`; apps launched from then on run without the agent. |
 | `apvt status [--device D]` | Booted simulators, whether each is set up, simulator apps running with the agent and without it (with the exact relaunch command), and macOS apps that have the agent (with `loaded by launch` or `loaded by env`, and `sandboxed: pipes`). |
-| `apvt inspect` | Layout issues on the current screen (macOS: in one window), one per line, with `@N` node numbers and the fix per rule. Exit 1 on an error. |
+| `apvt inspect` | Layout issues on the current screen (macOS: in one window), one per line, with `@N` node numbers and the fix per rule; with `--source <dir>`, the source lines each issue probably comes from. Notes failed requests, active `net` rules, logged errors and hangs. Exit 1 on an error. |
+| `apvt verify --baseline before.json [--source dir] [--save after.json]` | Compares the screen now with a snapshot saved by `inspect --save`: fixed, still there, new (matched by type, identifier and text, since `@N` changes), and how the old issues' nodes moved or resized. Exit 1 while errors remain (`--fail-on`). Needs 0.4.0. |
+| `apvt tap <selector> [--index n] [--fallback]` | Taps (macOS: clicks) the middle of the node's visible part, then waits for the screen to settle. iOS: a synthesized touch (UIKit controls, list rows; a text field gets the keyboard focus), SwiftUI buttons, toggles and links outside a list pressed through accessibility; macOS: a click posted to the app's event queue. No Accessibility permission, no simulator window. Says when another view took the tap and when the app crashed. A Toggle, UISwitch, NSSwitch, checkbox or a row holding one is tapped on the switch and prints `switch @30 Switch: off → on`, or `warning: switch … is still off after the tap` (0.8.1). `--fallback`: public API only (control actions, row selection, accessibility activation). Needs 0.6.0. |
+| `apvt flow <file.yml> [--from N] [--until N] [--var NAME=value] [--keep-going] [--verbose]` | Runs the file's steps (`app:`, `device:` or `platform:`, `steps:` of apvt commands without `apvt`: `run`, `launch`, `tap`, `type`, `inspect`, `verify`, `assert`, `query`, `tree`, `screenshot`, `net …`, `logs`, `crash`, `status`, `wait <s>`) in the file's folder, adding the flow's `--app` / `--device` / `--platform`, and prints ✓ / ✗ per step. A failed check is ✗ and the flow goes on; a step that cannot run stops it (`!`) with its output. `${NAME}` / `${NAME:-default}` from `--var` or the environment. Exit 0 all passed, 1 a check failed, 3 stopped. `--app` / `--device` / `--platform` override the file's. Needs 0.7.0. |
+| `apvt perf [--for S] [--top N] [--all] [--save f.json] [-- <command>]` | SwiftUI body evaluations per view type of the app (updates, instances, ms per update, total ms, `same`) and frame intervals, measured for `--for` seconds (default 3) or while `<command>` runs plus 0.5 s (`apvt …` runs this apvt). Findings: `slow-body`, `over-invalidation`, `slow-frames`, each with a fix. `apvt perf start` / `apvt perf stop` measure around anything; `apvt perf report f.json` reprints a saved one. Reads SwiftUI's private AttributeGraph profiler: `same` is exact on macOS, approximate in the simulator; it says `cannot measure` on an OS without the symbols. Needs 0.8.0. |
+| `apvt net [show <id> \| mock \| fail \| rewrite \| rules \| remove \| save f.har \| replay f.har [--strict]]` | The app's HTTP requests since launch (URLSession, NSURLConnection), and rules that answer or change them: `mock <url> --json '…' [--status] [--delay ms] [--times n]`, `fail <url> --error offline\|timeout\|dns\|…`, `rewrite <url> --set 'items[0].title="…"'`. A URL pattern is a substring, a `*` pattern or `re:<regex>`. Rules apply to later requests and last across relaunches until `remove`. `save` / `replay` use HAR (also from Proxyman, Charles or a browser). Needs 0.5.0. |
+| `apvt logs [--level error\|hang] [--since 30s]` | os_log / Logger / NSLog of the app and its stdout / stderr; `--level hang`: main-thread hangs of a second or more with the app's function that blocked. Needs 0.5.0 (hangs 0.6.0). |
+| `apvt crash [--app A] [--lines N]` | The last crash: cause (Swift's message, the exception, the signal), the app's frame with file:line from the system's crash report, the crashed thread, and the prints, requests and hangs just before. Works after the app is gone. Needs 0.6.0. |
 | `apvt tree` | The view tree with frames: `@N Type #identifier "text" (x,y wxh) [SwiftUI modifiers] {traits} !issues`. Same-frame chains print as `A > B`. |
 | `apvt query <selector>` | Every node the selector matches: frame, ancestors, children, text metrics, issues. Exit 1 when nothing matches. |
 | `apvt assert <selector> [checks]` | Checks every matching node; exit 1 when any check fails. With no checks, asserts existence. |
@@ -18,9 +26,10 @@ Condensed from `apvt --help`, `apvt <command> --help`, and the README of https:/
 | `apvt rules [--platform ios-simulator\|macos]` | What `inspect` checks and how to fix each, worded for that platform (default `ios-simulator`). |
 | `apvt type <text> [--replace] [--submit]` | Inserts text into the text input that has keyboard focus, through `UIKeyInput` (macOS: `NSTextInputClient`) as the keyboard does (SwiftUI bindings and delegates see it). `--replace` clears the field first, `--submit` presses Return. Prints the field and its value. Tap or click the field first. Takes `--device`, `--app`, `--window`, `--platform`, `--wait`, `--json`. |
 | `apvt launch-env [<App.app>] [--device D] [--identity I] [--xcode] [--shell] [--compact]` | Prints, as JSON (one line with `--compact`; quoted `KEY=value` lines with `--shell`), the environment that makes an app launched by Xcode load the agent. Without an argument, for simulator apps: pass it as `environmentVariables` of Xcode MCP's `DeviceInteractionInstallAndRun` (`--xcode` adds `"$(inherited)": ""`), or put it in the scheme's Run environment; builds the agent if needed and leaves launchd alone. With a macOS `.app` (0.3.0): the variables for that app, for the scheme's Run > Environment Variables (Xcode MCP's `RunProject` takes no environment); for a sandboxed app they include a sandbox extension token valid until the Mac restarts. |
+| `apvt guide` / `apvt skill [--install]` | The long help; a SKILL.md for coding agents (0.4.0). |
 | `apvt debug swiftui-raw <file.json>` / `apvt debug methods <Class>` | Diagnostics for apvt itself; not needed for layout work. |
 
-## Options shared by inspect, tree, query, assert, screenshot, type
+## Options shared by inspect, verify, tree, query, assert, screenshot, tap, type
 
 | option | meaning |
 |---|---|
@@ -29,10 +38,11 @@ Condensed from `apvt --help`, `apvt <command> --help`, and the README of https:/
 | `--window <number\|title>` | macOS: the window to look at, by number (1 is the frontmost) or title (exact, else containing). Default: the key window; the header of every report lists the others. |
 | `--platform ios-simulator\|macos` | Which side to ask. Default: wherever the one answering app is. Needed, like `--app`, when a simulator app and a macOS app both have the agent. |
 | `--wait <seconds>` | Wait for the app's agent to appear, for example right after `simctl launch`. Use `--wait 10` after a launch not made by `apvt launch`. |
+| `--settle` | Take snapshots until two in a row have the same layout and no request is running (up to 5 s), then look; it names the nodes that kept changing. After a launch, a tap or a reload. 0.6.0. |
 | `--snapshot <file.json>` | Read a snapshot saved with `--save` instead of asking the app. Not for `screenshot`. |
 | `--json` | Print JSON instead of text. |
 
-`inspect` and `tree` take `--save <file.json>`. `inspect` also takes `--annotate <file.png>` (screenshot with the issues outlined), `--rule <name>` (repeatable or comma-separated, to run only some rules), `--limit <n>` (0 = all, default 40), `--fail-on error|warning|never` (default `error`), and `--min-target <pt>` (default 24, the `small-target` threshold).
+`inspect`, `verify` and `tree` take `--save <file.json>`. `inspect` and `verify` take `--source <dir>` (default `$APVT_SOURCE`). `inspect` also takes `--annotate <file.png>` (screenshot with the issues outlined), `--rule <name>` (repeatable or comma-separated, to run only some rules), `--limit <n>` (0 = all, default 40), `--fail-on error|warning|never` (default `error`), and `--min-target <pt>` (default 24, the `small-target` threshold).
 
 `tree` takes `--all` (include private views and system chrome), `--depth <n>`, and `--root <selector>` (only the subtree of the first match). `query` and `assert` take `--include-system`. `screenshot` takes `--outline issues|all` (`all` also boxes every visible element in blue with its `@N`) and `--plain` (no drawing).
 
@@ -93,9 +103,9 @@ Not checked: contrast and color. Conflicts inside UIKit's own views (alerts, the
 | code | meaning |
 |---|---|
 | 0 | ok |
-| 1 | a check failed: `assert` failed, `inspect` found an error (or a warning with `--fail-on warning`), `query` matched nothing |
+| 1 | a check failed: `assert` failed, `inspect` found an error (or a warning with `--fail-on warning`), `verify` found errors left, a `flow` check failed, `query` matched nothing |
 | 2 | usage error (bad selector, size, rule name) |
-| 3 | environment or app: no booted simulator, not set up, no app with the agent, nothing focused for `type`, an app that cannot load the agent |
+| 3 | environment or app: no booted simulator, not set up, no app with the agent, nothing focused for `type`, an app that cannot load the agent, a crash after `tap` / `type`; `flow`: stopped at a step |
 
 Errors print `error:` / `why:` / `fix:` lines with the command that fixes the situation; run that command rather than retrying.
 
@@ -108,4 +118,4 @@ macOS: there is no launchd setup; the agent goes into each launch. `apvt launch`
 
 ## Sample app
 
-`Examples/APVTSample` in the apvt repository has screens with planted defects (`profile`, `pricing`, `badge`, `header`, `form`, `uikit`) and clean ones (`settings`, `feed`); open one with `xcrun simctl launch booted dev.apvt.sample -screen pricing`. `Examples/APVTMacSample` is the macOS counterpart (a sandboxed app with fixed 420x520pt windows; screens `profile`, `pricing`, `badge`, `header`, `form`, `appkit` with defects, `settings`, `feed` clean): build it, then `apvt launch path/to/APVTMacSample.app -- -screen pricing`. `-inspector YES` adds a second window and `-sheet YES` a sheet, for practicing `--window`. Either is a quick way to confirm the setup works before inspecting the user's app.
+`Examples/APVTSample` in the apvt repository has screens with planted defects (`profile`, `pricing`, `badge`, `header`, `form`, `uikit`), clean ones (`settings`, `feed`, `network`), `trouble` (hangs and crashes on purpose: `apvt tap '#crash-swift'`, then `apvt crash`) and `perf` (`apvt perf` reports slow-body `SlowSummary`, over-invalidation `ModelRow` and slow-frames); example flows are in `Examples/*/flows/`; open one with `xcrun simctl launch booted dev.apvt.sample -screen pricing`. `Examples/APVTMacSample` is the macOS counterpart (a sandboxed app with fixed 420x520pt windows; screens `profile`, `pricing`, `badge`, `header`, `form`, `appkit` with defects, `settings`, `feed`, `network` clean, `trouble`, `perf`): build it, then `apvt launch path/to/APVTMacSample.app -- -screen pricing`. `-inspector YES` adds a second window and `-sheet YES` a sheet, for practicing `--window`. Either is a quick way to confirm the setup works before inspecting the user's app.

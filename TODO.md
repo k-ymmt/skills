@@ -52,6 +52,11 @@ release as main with `type` and `launch-env`), Claude Code 2.1.288.
   signed by a development team (agent re-signed from the keychain), the scheme route with
   `apvt launch-env App.app`, and a simulator app and a Mac app answering at the same time.
 
+- [ ] The `apvt` skill's apvt 0.4–0.8.1 sections (apple-platform-build 0.7.0: `run`, `tap` and its
+  `off → on` switch line, `verify`/`--source`, `flow`, `perf`, `net`/`logs`/`crash`) were written
+  from apvt 0.8.1's help, README and docs/perf.md, and validated with `scripts/validate.sh` only;
+  no subagent has followed them end to end yet (e.g. the sample's perf screen and a flow file).
+
 - [x] `apvt launch-env --compact` (one-line JSON) for calls made through a shell wrapper; shipped
   in apvt 0.2.0 and used by the skill.
 

@@ -1,6 +1,6 @@
 interface:
   display_name: "APVT Layout Check"
-  short_description: "Find layout bugs in a running simulator or Mac app"
+  short_description: "Find layout bugs and slow SwiftUI views in a running app"
   default_prompt: "Use $apvt to inspect the current screen of my app (iOS Simulator or macOS) and fix the layout issues it reports."
 policy:
   allow_implicit_invocation: true

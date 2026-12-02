@@ -45,6 +45,9 @@ Observed while testing this skill on Xcode 27.1 beta with iOS 27 simulators.
   "nothing has keyboard focus": tap the field first, or the screen changed.
 - **Ruling out the tools**: if every attempt crashes and you suspect apvt, relaunch once without
   `environmentVariables` and repeat the step with key taps. If it still crashes, the app is at fault.
+- **A Toggle does not flip**: outside a list, a SwiftUI Toggle flips only on its switch, not on its
+  label; tap the `Switch` element's hitPoint. `apvt tap --device <udid> '#id'` (apvt 0.8.1+) taps
+  the switch itself and prints `switch @N Switch: off → on`, or a warning when it stayed the same.
 - **A tap does nothing**: recapture (an animation may have moved the element) and retry once with
   the new hitPoint. Then report it, since an unresponsive control is a bug.
 - **Taps near the bottom**: a plain tap in the bottom 34pt (home indicator) works; a swipe that
