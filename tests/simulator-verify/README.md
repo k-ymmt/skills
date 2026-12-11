@@ -13,7 +13,7 @@ found, plus one unplanted bug; one fix-and-reverify run fixed every bug of TodoF
 
 - Xcode running with **Settings > Intelligence > Model Context Protocol > Xcode Tools** on.
 - `xcodegen` on PATH.
-- apvt 0.2.0 or newer (`brew install k-ymmt/tap/apvt`); it has `type` and `launch-env --xcode`.
+- apvt 0.9.0 or newer (`brew install k-ymmt/tap/apvt`).
   To test unreleased apvt changes, build `~/Projects/swift/apvt` with `swift build` and put
   `~/Projects/swift/apvt/.build/debug/apvt` first on PATH for the subagents, for example by
   symlinking it as `<scratchpad>/bin/apvt`.
@@ -202,7 +202,7 @@ Environment specifics (they only tell you how to reach the tools):
 - The Xcode MCP tools are reachable from the shell: `<repo>/tests/simulator-verify/xmcp call <ToolName> '<json arguments>'`,
   exactly an MCP tool call to the `xcode` server (same names and arguments), printing the tool's
   text result; exit code 1 = tool error. Never run `xmcp serve` or `xmcp stop`.
-- apvt: on PATH, 0.2.0 or newer (or `<scratchpad>/bin/apvt` when testing an unreleased build).
+- apvt: on PATH, 0.9.0 or newer (or `<scratchpad>/bin/apvt` when testing an unreleased build).
 - Use ONLY simulator "<Verify A>", UDID <udid> (booted, apvt setup done). Do not touch other
   simulators. Another agent works on another simulator; do not end sessions you did not start.
 - Project: <scratchpad>/apps/<App>/<App>.xcodeproj (scheme <App>). Spec: <scratchpad>/apps/<App>/SPEC.md.

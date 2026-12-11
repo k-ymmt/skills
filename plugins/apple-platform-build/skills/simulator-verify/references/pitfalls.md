@@ -22,13 +22,9 @@ Observed while testing this skill on Xcode 27.1 beta with iOS 27 simulators.
   `xcrun simctl install <udid> <App.app>` never returns, the simulator is wedged. Reboot it
   (`xcrun simctl shutdown <udid>; xcrun simctl boot <udid>`), run `apvt setup` again, and start a
   new session.
-- **apvt older than 0.2.0 (no `launch-env`, no `type`)**: ask for `brew upgrade apvt`. Meanwhile launch with `DeviceInteractionInstallAndRun`, then relaunch
-  with `xcrun simctl terminate <udid> <bundle-id>; xcrun simctl launch <udid> <bundle-id>`. That
-  launch has the agent but no `GetConsoleOutput`; read logs with
-  `xcrun simctl spawn <udid> log show --last 5m --predicate 'process == "<App>"'`.
 - **No agent answers** (`apvt` exit 3): the app was launched without `launch-env`'s variables, is in
   the background, or is still starting (`--wait 10`). `apvt status` says which.
-- **A macOS app also has the agent** (apvt 0.3.0+): apvt picks an app on its own only when
+- **A macOS app also has the agent**: apvt picks an app on its own only when
   exactly one agent answers. Add `--app <bundle-id>` (or `--platform ios-simulator`) to each
   apvt command, or quit the Mac app.
 
@@ -46,7 +42,7 @@ Observed while testing this skill on Xcode 27.1 beta with iOS 27 simulators.
 - **Ruling out the tools**: if every attempt crashes and you suspect apvt, relaunch once without
   `environmentVariables` and repeat the step with key taps. If it still crashes, the app is at fault.
 - **A Toggle does not flip**: outside a list, a SwiftUI Toggle flips only on its switch, not on its
-  label; tap the `Switch` element's hitPoint. `apvt tap --device <udid> '#id'` (apvt 0.8.1+) taps
+  label; tap the `Switch` element's hitPoint. `apvt tap --device <udid> '#id'` taps
   the switch itself and prints `switch @N Switch: off → on`, or a warning when it stayed the same.
 - **A tap does nothing**: recapture (an animation may have moved the element) and retry once with
   the new hitPoint. Then report it, since an unresponsive control is a bug.
