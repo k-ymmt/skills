@@ -62,6 +62,10 @@ release as main with `type` and `launch-env`), Claude Code 2.1.288.
 - [ ] The `apvt` skill's apvt 0.9.0 text (`key`, `shake`, tap gestures, menus, `--ignore`,
   `lone-divider`; apple-platform-build 0.8.0) was written from apvt 0.9.0's help, source, release
   notes and pull requests, and validated with `scripts/validate.sh` only.
+- [ ] The `apvt` skill's apvt 0.9.1 text (`tap --include-system`, toolbar `#identifier` taps,
+  segmented Picker options, `--index` after a row removal, `tree --all` and hidden cells;
+  apple-platform-build 0.8.1) was written from apvt 0.9.1's help and release notes, and
+  validated with `scripts/validate.sh` only.
 
 - [x] `apvt launch-env --compact` (one-line JSON) for calls made through a shell wrapper; shipped
   in apvt 0.2.0 and used by the skill.

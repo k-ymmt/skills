@@ -19,7 +19,7 @@ If the line above still reads `$ARGUMENTS` literally, the task is the text the u
 ## Preconditions
 
 - Xcode 26.3 or later running with **Settings > Intelligence > Model Context Protocol > Xcode Tools** on, so the `xcode` MCP tools exist. If they do not, say so and stop.
-- `apvt` 0.9.0 or newer (`apvt --version`). If apvt is missing or older, give `brew install k-ymmt/tap/apvt` (or `brew upgrade apvt`) and continue without layout checks and typing; do not install it unasked.
+- `apvt` 0.9.1 or newer (`apvt --version`). If apvt is missing or older, give `brew install k-ymmt/tap/apvt` (or `brew upgrade apvt`) and continue without layout checks and typing; do not install it unasked.
 - The simulator's UDID (`xcrun simctl list devices booted`). Pass it everywhere so two booted simulators never get confused.
 
 ## 1. Write the checklist first
